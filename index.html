@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My First 3D DSA Visualizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #020617;
+            color: #ffffff;
+            font-family: 'Space Grotesk', sans-serif;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #spaceCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        #landing-page, #dashboard-layout {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .hidden-state {
+            opacity: 0 !important;
+            transform: scale(1.1);
+            pointer-events: none;
+        }
+
+        /* ==========================================================================
+           LANDING PAGE STYLES 
+           ========================================================================== */
+        #landing-page {
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, rgba(12, 21, 51, 0.6) 0%, #020617 100%);
+        }
+
+        .hero-container {
+            text-align: center;
+            letter-spacing: 0.35em;
+        }
+
+        .system-init {
+            font-size: 0.65rem;
+            color: #38bdf8;
+            opacity: 0.6;
+            margin-bottom: 12vh;
+        }
+
+        .interactive-tag {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            margin-bottom: 3vh;
+        }
+
+        .main-title {
+            font-size: clamp(2rem, 6vw, 5rem);
+            font-weight: 300;
+            letter-spacing: 0.3em;
+            margin-bottom: 10vh;
+            text-transform: uppercase;
+        }
+
+        .cta-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #e2e8f0;
+            padding: 14px 40px;
+            font-size: 0.7rem;
+            letter-spacing: 0.4em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+        }
+
+        .cta-btn:hover {
+            border-color: #38bdf8;
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
+            background: rgba(56, 189, 248, 0.02);
+        }
+
+        /* ==========================================================================
+           TOP NAVIGATION TASKBAR WITH USER WATERMARK
+           ========================================================================== */
+        .top-taskbar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 55px;
+            background: rgba(10, 18, 44, 0.4);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between; /* Creates separation for links and watermark */
+            padding: 0 30px;
+            z-index: 30;
+        }
+
+        /* Centered Branding phrase watermark */
+        .brand-watermark {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.4em;
+            color: rgba(255, 255, 255, 0.15); /* Subdued watermark styling */
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.1);
+            text-transform: uppercase;
+            pointer-events: none; /* Clicking passes straight through it */
+            white-space: nowrap;
+        }
+
+        .nav-buttons-container {
+            display: flex;
+            gap: 15px;
+            margin-left: auto; /* Pushes the menu buttons cleanly to the right side */
+        }
+
+        .nav-mode-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #94a3b8;
+            padding: 6px 16px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            font-family: inherit;
+            cursor: pointer;
+            letter-spacing: 0.1em;
+            transition: all 0.3s;
+        }
+
+        .nav-mode-btn:hover {
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .nav-mode-btn.active-mode {
+            background: rgba(56, 189, 248, 0.1);
+            border-color: #38bdf8;
+            color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+        }
+
+        /* ==========================================================================
+           DASHBOARD INTERFACE LAYOUT
+           ========================================================================== */
+        #dashboard-layout {
+            z-index: 5;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            padding-top: 55px;
+            opacity: 1;
+        }
+
+        .sidebar {
+            background: rgba(10, 18, 44, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 15;
+            overflow-y: auto;
+        }
+
+        .sidebar-header h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            color: #38bdf8;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 12px;
+        }
+
+        .engine-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .engine-card h3 {
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+            color: #94a3b8;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .control-input {
+            flex: 1;
+            background: rgba(3, 7, 18, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: white;
+            padding: 10px;
+            font-family: inherit;
+            font-size: 0.85rem;
+        }
+
+        .control-input:focus { outline: none; border-color: #38bdf8; }
+
+        .action-btn {
+            background: #a855f7;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0 16px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover { background: #c084fc; box-shadow: 0 0 15px rgba(168, 85, 247, 0.4); }
+
+        .quick-insert-label { font-size: 0.7rem; color: #64748b; margin-bottom: 8px; }
+        .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+        .tag-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            color: #cbd5e1;
+            padding: 6px 0;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .tag-btn:hover { background: rgba(255, 255, 255, 0.1); color: white; }
+
+        .traverse-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .graph-traverse-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+        .traverse-btn {
+            background: rgba(56, 189, 248, 0.05);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            color: #38bdf8;
+            border-radius: 6px;
+            padding: 10px 0;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .traverse-btn:hover {
+            background: #38bdf8;
+            color: #020617;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        /* Right Viewport Canvas Container */
+        .viewport-space {
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 55px);
+        }
+
+        #treeCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            cursor: grab;
+        }
+        #treeCanvas:active { cursor: grabbing; }
+
+        .instructions-overlay {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            pointer-events: none;
+            z-index: 6;
+            letter-spacing: 0.05em;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="spaceCanvas"></canvas>
+
+    <header class="top-taskbar">
+        <div class="brand-watermark">HASWANTH EDITS</div>
+
+        <div class="nav-buttons-container">
+            <button class="nav-mode-btn active-mode" id="modeBst" onclick="switchVisualizerMode('BST')">BST TREE</button>
+            <button class="nav-mode-btn" id="modeAvl" onclick="switchVisualizerMode('AVL')">AVL TREE</button>
+            <button class="nav-mode-btn" id="modeGraph" onclick="switchVisualizerMode('GRAPH')">GRAPHS</button>
+        </div>
+    </header>
+
+    <div id="landing-page">
+        <main class="hero-container" id="heroText">
+            <p class="system-init">// SYSTEM.INIT : 3D SPACE ARCHITECTURAL ENGINE</p>
+            <p class="interactive-tag">INTERACTIVE ALGORITHMIC SPACE</p>
+            <h1 class="main-title">DSA ARCHITECT</h1>
+            <div class="btn-wrapper">
+                <button class="cta-btn" id="startBtn">LET'S BEGIN</button>
+            </div>
+        </main>
+    </div>
+
+    <div id="dashboard-layout" class="hidden-state">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 id="sidebarTitle">⚡ BST TREE ENGINE</h2>
+            </div>
+
+            <div class="engine-card">
+                <h3>Node Controller</h3>
+                <div class="control-group">
+                    <input type="number" class="control-input" id="nodeValue" placeholder="Value (e.g. 15)">
+                    <button class="action-btn" id="insertBtn">+ Insert</button>
+                </div>
+                
+                <div class="quick-insert-label">Quick Insertion Node:</div>
+                <div class="quick-grid">
+                    <button class="tag-btn" onclick="quickInsert(12)">+12</button>
+                    <button class="tag-btn" onclick="quickInsert(7)">+7</button>
+                    <button class="tag-btn" onclick="quickInsert(13)">+13</button>
+                    <button class="tag-btn" onclick="quickInsert(10)">+10</button>
+                    <button class="tag-btn" onclick="quickInsert(20)">+20</button>
+                    <button class="tag-btn" onclick="quickInsert(15)">+15</button>
+                </div>
+            </div>
+
+            <div class="engine-card">
+                <h3>Traverse Layout (Animate)</h3>
+                
+                <div class="traverse-grid" id="treeTraversalGroup">
+                    <button class="traverse-btn" id="inOrderBtn">In-Order</button>
+                    <button class="traverse-btn" id="preOrderBtn">Pre-Order</button>
+                    <button class="traverse-btn" id="postOrderBtn">Post-Order</button>
+                </div>
+
+                <div class="graph-traverse-grid" id="graphTraversalGroup" style="display: none;">
+                    <button class="traverse-btn" id="bfsBtn">BFS</button>
+                    <button class="traverse-btn" id="dfsBtn">DFS</button>
+                </div>
+            </div>
+
+            <div class="engine-card">
+                <h3>Console Matrix Log</h3>
+                <p id="logOutput" style="font-size: 0.75rem; color: #a7f3d0; line-height: 1.4; font-family: monospace; max-height: 200px; overflow-y: auto;">
+                    > System initialized. Awaiting tree insertions...
+                </p>
+            </div>
+        </aside>
+
+        <section class="viewport-space">
+            <canvas id="treeCanvas"></canvas>
+            <div class="instructions-overlay">🖱️ Drag mouse to rotate the structure model together</div>
+        </section>
+    </div>
+
+    <script>
+        // ==========================================================================
+        // STARFIELD ANIMATION ENGINE
+        // ==========================================================================
+        const spaceCanvas = document.getElementById('spaceCanvas');
+        const sCtx = spaceCanvas.getContext('2d');
+        let warpSpeed = 1, isWarping = false;
+        const particles = [];
+
+        function resizeSpaceCanvas() {
+            spaceCanvas.width = window.innerWidth;
+            spaceCanvas.height = window.innerHeight;
+        }
+        resizeSpaceCanvas();
+        window.addEventListener('resize', resizeSpaceCanvas);
+
+        for (let i = 0; i < 150; i++) {
+            particles.push({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                radius: Math.random() * 1.2 + 0.3,
+                speedX: (Math.random() - 0.5) * 0.4,
+                speedY: (Math.random() - 0.5) * 0.4,
+                opacity: Math.random() * 0.6 + 0.2
+            });
+        }
+
+        function animateStars() {
+            if (isWarping) {
+                sCtx.fillStyle = 'rgba(2, 6, 23, 0.15)';
+                sCtx.fillRect(0, 0, spaceCanvas.width, spaceCanvas.height);
+            } else {
+                sCtx.clearRect(0, 0, spaceCanvas.width, spaceCanvas.height);
+            }
+            particles.forEach(p => {
+                p.x += p.speedX * warpSpeed;
+                p.y += p.speedY * warpSpeed;
+                if (p.x < 0) p.x = spaceCanvas.width; if (p.x > spaceCanvas.width) p.x = 0;
+                if (p.y < 0) p.y = spaceCanvas.height; if (p.y > spaceCanvas.height) p.y = 0;
+                sCtx.beginPath();
+                sCtx.arc(p.x, p.y, isWarping ? p.radius * 1.8 : p.radius, 0, Math.PI * 2);
+                sCtx.fillStyle = isWarping ? `rgba(56, 189, 248, ${p.opacity})` : `rgba(255, 255, 255, ${p.opacity})`;
+                sCtx.fill();
+            });
+            requestAnimationFrame(animateStars);
+        }
+        animateStars();
+
+        document.getElementById('startBtn').addEventListener('click', () => {
+            document.getElementById('heroText').style.opacity = '0';
+            isWarping = true;
+            let warpInterval = setInterval(() => { if (warpSpeed < 40) warpSpeed += 2.5; }, 30);
+
+            setTimeout(() => {
+                clearInterval(warpInterval);
+                document.getElementById('landing-page').classList.add('hidden-state');
+                setTimeout(() => {
+                    document.getElementById('landing-page').style.display = 'none';
+                    isWarping = false;
+                    warpSpeed = 1;
+                    document.getElementById('dashboard-layout').classList.remove('hidden-state');
+                    resizeTreeCanvas();
+                }, 400);
+            }, 1500);
+        });
+
+
+        // ==========================================================================
+        // DYNAMIC ALGORITHMIC STRUCTURE CONTROLLER (STATE PERSISTENCE INTEGRATED)
+        // ==========================================================================
+        let currentMode = 'BST'; 
+
+        // CRITICAL DATA CORES: Storing separate states so switching tabs doesn't delete history!
+        let storageBST = null;
+        let storageAVL = null;
+        let storageGRAPH = null;
+        
+        // Console logger buffer history array
+        let consoleHistoryLog = ["> System initialized. Awaiting tree insertions..."];
+
+        const treeCanvas = document.getElementById('treeCanvas');
+        const tCtx = treeCanvas.getContext('2d');
+
+        const levelColors = [
+            { light: '#38bdf8', dark: '#0369a1' }, // Level 0 - Sky Blue
+            { light: '#a855f7', dark: '#6b21a8' }, // Level 1 - Purple
+            { light: '#f43f5e', dark: '#9f1239' }, // Level 2 - Rose Red
+            { light: '#10b981', dark: '#065f46' }, // Level 3 - Emerald Green
+            { light: '#f59e0b', dark: '#92400e' }  // Level 4+ - Amber
+        ];
+
+        let angleY = 0; 
+        let isDragging = false;
+        let previousMouseX = 0;
+        let hoveredNode = null; 
+
+        function resizeTreeCanvas() {
+            const box = treeCanvas.parentElement;
+            if(!box) return;
+            treeCanvas.width = box.clientWidth;
+            treeCanvas.height = box.clientHeight;
+            renderScene();
+        }
+        window.addEventListener('resize', resizeTreeCanvas);
+
+        class TreeNode {
+            constructor(value) {
+                this.value = value;
+                this.left = null;
+                this.right = null;
+                this.height = 1; 
+                
+                this.offsetX = 0; this.offsetY = 0; this.offsetZ = 0; 
+                this.projX = 0; this.projY = 0;
+                this.level = 0;
+                this.isTraverseHighlighted = false; 
+            }
+        }
+
+        // Helper hook to pull active root based on active view state
+        function getActiveRootNode() {
+            if (currentMode === 'BST') return storageBST;
+            if (currentMode === 'AVL') return storageAVL;
+            if (currentMode === 'GRAPH') return storageGRAPH;
+            return null;
+        }
+
+        function setActiveRootNode(newNode) {
+            if (currentMode === 'BST') storageBST = newNode;
+            if (currentMode === 'AVL') storageAVL = newNode;
+            if (currentMode === 'GRAPH') storageGRAPH = newNode;
+        }
+
+        function updateConsoleLoggerView(newLogMessage) {
+            consoleHistoryLog.push(newLogMessage);
+            // Reverse join to display freshest log notifications on top layer
+            document.getElementById('logOutput').innerHTML = consoleHistoryLog.slice().reverse().map(line => line).join("<br/>");
+        }
+
+        // --- TASKBAR MODE SWITCHING SYSTEM (WITHOUT DELETING STATE) ---
+        function switchVisualizerMode(mode) {
+            currentMode = mode;
+            hoveredNode = null;
+            angleY = 0; // Reset look view vectors angle cleanly
+
+            document.querySelectorAll('.nav-mode-btn').forEach(btn => btn.classList.remove('active-mode'));
+            if(mode === 'BST') document.getElementById('modeBst').classList.add('active-mode');
+            if(mode === 'AVL') document.getElementById('modeAvl').classList.add('active-mode');
+            if(mode === 'GRAPH') document.getElementById('modeGraph').classList.add('active-mode');
+
+            document.getElementById('sidebarTitle').innerText = `⚡ ${mode} ENGINE`;
+            updateConsoleLoggerView(`> Switched viewport environment matrix to: ${mode}`);
+
+            if (mode === 'GRAPH') {
+                document.getElementById('treeTraversalGroup').style.display = 'none';
+                document.getElementById('graphTraversalGroup').style.display = 'grid';
+            } else {
+                document.getElementById('treeTraversalGroup').style.display = 'grid';
+                document.getElementById('graphTraversalGroup').style.display = 'none';
+            }
+            renderScene();
+        }
+
+        // ==========================================================================
+        // AVL BALANCE MATHEMATICS SUB-ENGINE
+        // ==========================================================================
+        function getHeight(node) { return node ? node.height : 0; }
+        function getBalanceFactor(node) { return node ? getHeight(node.left) - getHeight(node.right) : 0; }
+
+        function rightRotate(y) {
+            let x = y.left;
+            let T2 = x.right;
+            x.right = y;
+            y.left = T2;
+            y.height = Math.max(getHeight(y.left), getHeight(y.right)) + 1;
+            x.height = Math.max(getHeight(x.left), getHeight(x.right)) + 1;
+            return x;
+        }
+
+        function leftRotate(x) {
+            let y = x.right;
+            let T2 = y.left;
+            y.left = x;
+            x.right = T2;
+            x.height = Math.max(getHeight(x.left), getHeight(x.right)) + 1;
+            y.height = Math.max(getHeight(y.left), getHeight(y.right)) + 1;
+            return y;
+        }
+
+        function insertAVL(node, value) {
+            if (!node) return new TreeNode(value);
+
+            if (value < node.value) {
+                node.left = insertAVL(node.left, value);
+            } else if (value > node.value) {
+                node.right = insertAVL(node.right, value);
+            } else {
+                return node; 
+            }
+
+            node.height = 1 + Math.max(getHeight(node.left), getHeight(node.right));
+            let balance = getBalanceFactor(node);
+
+            if (balance > 1 && value < node.left.value) return rightRotate(node);
+            if (balance < -1 && value > node.right.value) return leftRotate(node);
+            if (balance > 1 && value > node.left.value) {
+                node.left = leftRotate(node.left);
+                return rightRotate(node);
+            }
+            if (balance < -1 && value < node.right.value) {
+                node.right = rightRotate(node.right);
+                return leftRotate(node);
+            }
+            return node;
+        }
+
+        function insertBST(root, node) {
+            if (!root) return node;
+            if (node.value < root.value) {
+                root.left = insertBST(root.left, node);
+            } else if (node.value > root.value) {
+                root.right = insertBST(root.right, node);
+            }
+            return root;
+        }
+
+        // ==========================================================================
+        // COMPUTE & PROJECT 3D SHAPE VECTORS
+        // ==========================================================================
+        function calculateOffsets(node, offsetX, offsetY, offsetZ, horizontalSpacing, currentLevel) {
+            if (!node) return;
+            node.offsetX = offsetX;
+            node.offsetY = offsetY;
+            node.offsetZ = offsetZ;
+            node.level = currentLevel;
+            
+            let zModifier = (currentMode === 'GRAPH') ? (horizontalSpacing * 0.7) : (horizontalSpacing * 0.4);
+
+            calculateOffsets(node.left, offsetX - horizontalSpacing, offsetY + 95, offsetZ - zModifier, horizontalSpacing * 0.5, currentLevel + 1);
+            calculateOffsets(node.right, offsetX + horizontalSpacing, offsetY + 95, offsetZ + zModifier, horizontalSpacing * 0.5, currentLevel + 1);
+        }
+
+        function projectGlobal3DSpace(node, centerWorldX, centerWorldY) {
+            if (!node) return;
+            let rotatedX = node.offsetX * Math.cos(angleY) - node.offsetZ * Math.sin(angleY);
+            node.projX = centerWorldX + rotatedX;
+            node.projY = centerWorldY + node.offsetY;
+
+            projectGlobal3DSpace(node.left, centerWorldX, centerWorldY);
+            projectGlobal3DSpace(node.right, centerWorldX, centerWorldY);
+        }
+
+        function drawConnections(node) {
+            if (!node) return;
+            tCtx.lineWidth = 2;
+            tCtx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+
+            if (node.left) {
+                tCtx.beginPath(); tCtx.moveTo(node.projX, node.projY); tCtx.lineTo(node.left.projX, node.left.projY); tCtx.stroke();
+                drawConnections(node.left);
+            }
+            if (node.right) {
+                tCtx.beginPath(); tCtx.moveTo(node.projX, node.projY); tCtx.lineTo(node.right.projX, node.right.projY); tCtx.stroke();
+                drawConnections(node.right);
+            }
+            if (currentMode === 'GRAPH' && node.left && node.right) {
+                tCtx.beginPath();
+                tCtx.moveTo(node.left.projX, node.left.projY);
+                tCtx.lineTo(node.right.projX, node.right.projY);
+                tCtx.strokeStyle = 'rgba(56, 189, 248, 0.08)'; 
+                tCtx.stroke();
+            }
+        }
+
+        function drawNodes(node) {
+            if (!node) return;
+
+            let radius = 22;
+            let isMouseHovered = (hoveredNode === node);
+            if (isMouseHovered) radius = 25;
+
+            tCtx.beginPath();
+            tCtx.arc(node.projX, node.projY, radius, 0, Math.PI * 2);
+
+            let colorIndex = Math.min(node.level, levelColors.length - 1);
+            let colors = levelColors[colorIndex];
+
+            let gradient = tCtx.createRadialGradient(node.projX - 6, node.projY - 6, 2, node.projX, node.projY, radius);
+            
+            if (node.isTraverseHighlighted) {
+                gradient.addColorStop(0, '#f472b6');
+                gradient.addColorStop(1, '#db2777');
+            } else if (isMouseHovered) {
+                gradient.addColorStop(0, '#ffffff');
+                gradient.addColorStop(1, colors.light);
+            } else {
+                gradient.addColorStop(0, colors.light);
+                gradient.addColorStop(1, colors.dark);
+            }
+
+            tCtx.fillStyle = gradient;
+            tCtx.fill();
+            
+            tCtx.strokeStyle = (isMouseHovered || node.isTraverseHighlighted) ? '#ffffff' : 'rgba(255,255,255,0.25)';
+            tCtx.lineWidth = isMouseHovered ? 2.5 : 1.5;
+            tCtx.stroke();
+
+            tCtx.fillStyle = (isMouseHovered) ? '#38bdf8' : (node.isTraverseHighlighted ? '#f472b6' : '#ffffff');
+            tCtx.font = isMouseHovered ? "bold 16px 'Space Grotesk', sans-serif" : "500 15px 'Space Grotesk', sans-serif";
+            tCtx.textAlign = 'center';
+            tCtx.fillText(node.value, node.projX, node.projY - (radius + 10)); 
+
+            drawNodes(node.left);
+            drawNodes(node.right);
+        }
+
+        function renderScene() {
+            tCtx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
+            let activeRoot = getActiveRootNode();
+            if (!activeRoot) return;
+            
+            let centerWorldX = treeCanvas.width / 2;
+            let centerWorldY = 80; 
+            
+            calculateOffsets(activeRoot, 0, 0, 0, treeCanvas.width / 5, 0);
+            projectGlobal3DSpace(activeRoot, centerWorldX, centerWorldY);
+            
+            drawConnections(activeRoot);
+            drawNodes(activeRoot);
+        }
+
+        function triggerNodeInsertion(val) {
+            if (isNaN(val) || val === "") return;
+            let intVal = parseInt(val);
+            let activeRoot = getActiveRootNode();
+
+            if (currentMode === 'AVL') {
+                activeRoot = insertAVL(activeRoot, intVal);
+                setActiveRootNode(activeRoot);
+                updateConsoleLoggerView(`> AVL Inserted: ${intVal} (Balanced Structure preserved)`);
+            } else {
+                const newNode = new TreeNode(intVal);
+                activeRoot = insertBST(activeRoot, newNode);
+                setActiveRootNode(activeRoot);
+                updateConsoleLoggerView(`> ${currentMode} Inserted: ${intVal} coordinate plot mapped`);
+            }
+            renderScene();
+        }
+
+        document.getElementById('insertBtn').addEventListener('click', () => {
+            const input = document.getElementById('nodeValue');
+            triggerNodeInsertion(input.value);
+            input.value = '';
+        });
+
+        function quickInsert(num) { triggerNodeInsertion(num); }
+
+
+        // ==========================================================================
+        // MOUSE SYSTEM HIT DETECTORS & DRAG ROTATION
+        // ==========================================================================
+        function findNodeAtPosition(node, mx, my) {
+            if (!node) return null;
+            let dist = Math.hypot(node.projX - mx, node.projY - my);
+            if (dist <= 24) return node;
+            return findNodeAtPosition(node.left, mx, my) || findNodeAtPosition(node.right, mx, my);
+        }
+
+        treeCanvas.addEventListener('mousemove', (e) => {
+            const rect = treeCanvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            let activeRoot = getActiveRootNode();
+
+            if (isDragging) {
+                let deltaX = mouseX - previousMouseX;
+                angleY += deltaX * 0.007; 
+                previousMouseX = mouseX;
+                renderScene();
+            } else {
+                let nodeFound = findNodeAtPosition(activeRoot, mouseX, mouseY);
+                if (nodeFound !== hoveredNode) {
+                    hoveredNode = nodeFound;
+                    renderScene();
+                }
+            }
+        });
+
+        treeCanvas.addEventListener('mousedown', (e) => {
+            const rect = treeCanvas.getBoundingClientRect();
+            previousMouseX = e.clientX - rect.left;
+            isDragging = true;
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+
+        // ==========================================================================
+        // ALGORITHMIC TRAVERSAL ENGINES (STATE LOG BUFFER SAFE)
+        // ==========================================================================
+        let traversalQueue = [];
+
+        function getInOrder(node) { if (!node) return; getInOrder(node.left); traversalQueue.push(node); getInOrder(node.right); }
+        function getPreOrder(node) { if (!node) return; traversalQueue.push(node); getPreOrder(node.left); getPreOrder(node.right); }
+        function getPostOrder(node) { if (!node) return; getPostOrder(node.left); getPostOrder(node.right); traversalQueue.push(node); }
+
+        function runBFS(root) {
+            if(!root) return;
+            let queue = [root];
+            let visited = new Set();
+            while(queue.length > 0) {
+                let current = queue.shift();
+                if(!visited.has(current)) {
+                    visited.add(current);
+                    traversalQueue.push(current);
+                    if(current.left) queue.push(current.left);
+                    if(current.right) queue.push(current.right);
+                }
+            }
+        }
+
+        function runDFS(node, visited = new Set()) {
+            if(!node || visited.has(node)) return;
+            visited.add(node);
+            traversalQueue.push(node);
+            runDFS(node.left, visited);
+            runDFS(node.right, visited);
+        }
+
+        function animateTraversal(typeString) {
+            let activeRoot = getActiveRootNode();
+            if (!activeRoot) {
+                updateConsoleLoggerView(`❌ Error: Insert elements into ${currentMode} first before traversing!`);
+                return;
+            }
+            
+            traversalQueue = [];
+            if (typeString === 'IN') getInOrder(activeRoot);
+            if (typeString === 'PRE') getPreOrder(activeRoot);
+            if (typeString === 'POST') getPostOrder(activeRoot);
+            if (typeString === 'BFS') runBFS(activeRoot);
+            if (typeString === 'DFS') runDFS(activeRoot);
+
+            updateConsoleLoggerView(`🧪 Running ${typeString} Traversal Routine Sequence...`);
+            
+            let step = 0;
+            function highlightNext() {
+                traversalQueue.forEach(n => n.isTraverseHighlighted = false);
+                
+                if (step < traversalQueue.length) {
+                    const currentNode = traversalQueue[step];
+                    currentNode.isTraverseHighlighted = true;
+                    
+                    let currentPath = traversalQueue.slice(0, step + 1).map(n => n.value).join(" ➔ ");
+                    updateConsoleLoggerView(`⚡ ${typeString} Active Path: ${currentPath}`);
+                    
+                    renderScene();
+                    step++;
+                    setTimeout(highlightNext, 1000);
+                } else {
+                    setTimeout(() => {
+                        traversalQueue.forEach(n => n.isTraverseHighlighted = false);
+                        renderScene();
+                        updateConsoleLoggerView(`✓ ${typeString} Traversal Animation Sequence Finished.`);
+                    }, 1000);
+                }
+            }
+            highlightNext();
+        }
+
+        document.getElementById('inOrderBtn').addEventListener('click', () => animateTraversal('IN'));
+        document.getElementById('preOrderBtn').addEventListener('click', () => animateTraversal('PRE'));
+        document.getElementById('postOrderBtn').addEventListener('click', () => animateTraversal('POST'));
+        document.getElementById('bfsBtn').addEventListener('click', () => animateTraversal('BFS'));
+        document.getElementById('dfsBtn').addEventListener('click', () => animateTraversal('DFS'));
+    </script>
+</body>
+</html>
